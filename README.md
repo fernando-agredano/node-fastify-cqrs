@@ -446,3 +446,27 @@ Guarda como `n2-inventory.postman_collection.json`:
   ]
 }
 ```
+
+---
+
+## Despliegue en Render
+
+Este proyecto está desplegado como un **Web Service** en [Render](https://render.com).
+
+### Pasos para desplegar
+
+1. En el dashboard de Render, crea un nuevo **Web Service** y conecta el repositorio.
+
+2. Configura el servicio:
+
+   | Campo | Valor |
+   |-------|-------|
+   | **Environment** | `Node` |
+   | **Build Command** | `npm install` |
+   | **Start Command** | `npm start` |
+
+3. No se requieren variables de entorno. La base de datos `inventory.db` se crea automáticamente al primer arranque en el filesystem del contenedor.
+
+> El plan gratuito de Render usa un **filesystem efímero**: el log de eventos y el inventario se reinician con cada nuevo deploy. Para producción real se recomienda una base de datos externa.
+
+4. Una vez desplegado, copia la URL pública (ej. `https://node-fastify-cqrs.onrender.com`) y pégala en el panel de ajustes de **API Explorer** para apuntar al entorno de producción.
