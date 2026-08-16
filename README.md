@@ -1,47 +1,47 @@
 # Node — Inventory System
 
-## Fastify · CQRS · Event-Driven · SQLite nativo
+## Fastify · CQRS · Event-Driven · Native SQLite
 
 ---
 
-## La idea central
+## The Core Idea
 
-Este proyecto combina dos patrones:
+This project combines two patterns:
 
-**CQRS** (Command Query Responsibility Segregation): separa estrictamente las operaciones que _mutan_ el estado (Commands) de las que solo _leen_ (Queries). Cada una tiene su propio flujo y nunca se mezclan.
+**CQRS** (Command Query Responsibility Segregation): strictly separates operations that _mutate_ state (Commands) from those that only _read_ (Queries). Each has its own flow, and they are never mixed.
 
-**Event-Driven**: cuando un Command completa su acción, publica un evento en el bus. Múltiples handlers reaccionan de forma independiente sin que el Command los conozca.
+**Event-Driven**: when a Command completes its action, it publishes an event on the bus. Multiple handlers react independently, without the Command knowing about them.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│  REQUEST HTTP                                               │
+│  HTTP REQUEST                                               │
 │       ↓                                                     │
 │  POST /inventory/items     →  CreateItemHandler (Command)   │
 │                                      ↓                      │
-│                              muta la base de datos          │
+│                              mutates the database           │
 │                                      ↓                      │
 │                         eventBus.publish('item.created')    │
 │                                      ↓                      │
 │                        ┌─────────────────────────┐          │
-│                        │  EventLogHandler        │  ← persiste evento en DB
-│                        │  ItemCreatedAuditHandler│  ← log en consola
+│                        │  EventLogHandler        │  ← persists event to DB
+│                        │  ItemCreatedAuditHandler│  ← logs to console
 │                        └─────────────────────────┘          │
 │                                                             │
 │  GET /inventory/items      →  GetAllItemsHandler (Query)    │
 │                                      ↓                      │
-│                              solo lee, nunca muta           │
-│                              nunca publica eventos          │
+│                              only reads, never mutates      │
+│                              never publishes events         │
 └─────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## Estructura del proyecto
+## Project Structure
 
 ```
 node-fastify-cqrs/
 ├── src/
-│   ├── server.js                          # Punto de entrada + wiring
+│   ├── server.js                          # Entry point + wiring
 │   ├── commands/
 │   │   └── handlers/
 │   │       └── index.js                   # CreateItem, UpdateStock, UpdateItem, DeleteItem
@@ -50,72 +50,72 @@ node-fastify-cqrs/
 │   │       └── index.js                   # GetAllItems, GetItemById, GetLowStock, GetMovements, GetEventLog
 │   ├── events/
 │   │   ├── bus/
-│   │   │   └── EventBus.js                # Bus de eventos (EventEmitter)
+│   │   │   └── EventBus.js                # Event bus (EventEmitter)
 │   │   └── handlers/
 │   │       ├── index.js                   # eventLogHandler, stockAlertHandler, auditHandlers
-│   │       └── register.js                # Registra handlers en el bus al arrancar
+│   │       └── register.js                # Registers handlers on the bus at startup
 │   ├── infrastructure/
 │   │   ├── database/
-│   │   │   └── sqlite.js                  # SQLite nativo Node 22
+│   │   │   └── sqlite.js                  # Native SQLite Node 22
 │   │   └── repositories/
-│   │       └── ItemRepository.js          # Acceso a datos: items, movements, event_log
+│   │       └── ItemRepository.js          # Data access: items, movements, event_log
 │   └── interfaces/
 │       ├── routes/
-│       │   └── inventory.js               # Rutas Fastify — GET=queries, POST/PUT/DELETE=commands
+│       │   └── inventory.js               # Fastify routes — GET=queries, POST/PUT/DELETE=commands
 │       └── middleware/
 │           └── errorHandler.js
 ```
 
 ---
 
-## Tablas en la base de datos
+## Database Tables
 
-| Tabla             | Propósito                                         |
-| ----------------- | ------------------------------------------------- |
-| `items`           | Catálogo de ítems del inventario                  |
-| `stock_movements` | Historial de cada entrada/salida/ajuste de stock  |
-| `event_log`       | Registro persistente de todos los eventos del bus |
+| Table             | Purpose                                           |
+| ----------------- | -------------------------------------------------- |
+| `items`           | Inventory item catalog                            |
+| `stock_movements` | History of every stock in/out/adjustment           |
+| `event_log`       | Persistent log of all events on the bus           |
 
 ---
 
-## Requisitos previos
+## Prerequisites
 
 - **Node.js 22+**
-  Verifica con: `node --version`
+  Check with: `node --version`
 
-> Usa el módulo SQLite nativo de Node 22 (`node:sqlite`). No necesitas drivers adicionales.
+> Uses Node 22's native SQLite module (`node:sqlite`). No additional drivers needed.
 
 ---
 
-## Cómo correr el proyecto
+## How to Run the Project
 
-### 1. Instala las dependencias
+### 1. Install dependencies
 
 ```bash
 npm install
 ```
 
-### 2. Corre el servidor
+### 2. Run the server
 
 ```bash
-# Modo desarrollo (reinicia al guardar cambios)
+# Development mode (restarts on save)
 npm run dev
 
-# O modo normal
+# Or normal mode
 npm start
 ```
 
-El servidor arranca en: **http://localhost:3001**
+The server starts at: **http://localhost:3001**
 
-> La base de datos `inventory.db` se crea automáticamente al primer arranque.
+> The `inventory.db` database is created automatically on first startup.
 
-### 3. Verifica que funciona
+### 3. Verify it's working
 
 ```
 GET http://localhost:3001/
 ```
 
-Respuesta:
+Response:
 
 ```json
 {
@@ -125,7 +125,7 @@ Respuesta:
 }
 ```
 
-En la consola del servidor verás:
+In the server console you will see:
 
 ```
 ✅ [EventBus] 4 handlers registrados
@@ -135,9 +135,9 @@ En la consola del servidor verás:
 
 ---
 
-## Cómo probarlo en Postman
+## How to Test It in Postman
 
-### URL base
+### Base URL
 
 ```
 http://localhost:3001
@@ -145,9 +145,9 @@ http://localhost:3001
 
 ---
 
-### COMMANDS (mutan estado + disparan eventos)
+### COMMANDS (mutate state + trigger events)
 
-#### 1. Crear un ítem
+#### 1. Create an item
 
 **POST** `/inventory/items`
 
@@ -163,9 +163,9 @@ http://localhost:3001
 }
 ```
 
-En consola verás: `📦 [AUDIT] Nuevo ítem creado: "Laptop Pro 15" | SKU: LAP-001`
+In the console you will see: `📦 [AUDIT] Nuevo ítem creado: "Laptop Pro 15" | SKU: LAP-001`
 
-#### 2. Entrada de stock
+#### 2. Stock in
 
 **PUT** `/inventory/items/{id}/stock`
 
@@ -177,7 +177,7 @@ En consola verás: `📦 [AUDIT] Nuevo ítem creado: "Laptop Pro 15" | SKU: LAP-
 }
 ```
 
-#### 3. Salida de stock
+#### 3. Stock out
 
 **PUT** `/inventory/items/{id}/stock`
 
@@ -189,10 +189,10 @@ En consola verás: `📦 [AUDIT] Nuevo ítem creado: "Laptop Pro 15" | SKU: LAP-
 }
 ```
 
-Si el stock baja del `minStock`, verás en consola:
+If stock drops below `minStock`, you will see in the console:
 `⚠️  [STOCK ALERT] "Laptop Pro 15" (SKU: LAP-001) | Stock actual: 2 | Mínimo: 5`
 
-#### 4. Ajuste de stock (inventario físico)
+#### 4. Stock adjustment (physical inventory)
 
 **PUT** `/inventory/items/{id}/stock`
 
@@ -204,9 +204,9 @@ Si el stock baja del `minStock`, verás en consola:
 }
 ```
 
-Valores válidos para `type`: `"in"` · `"out"` · `"adjust"`
+Valid values for `type`: `"in"` · `"out"` · `"adjust"`
 
-#### 5. Actualizar datos del ítem
+#### 5. Update item data
 
 **PUT** `/inventory/items/{id}`
 
@@ -218,25 +218,25 @@ Valores válidos para `type`: `"in"` · `"out"` · `"adjust"`
 }
 ```
 
-Todos los campos son opcionales.
+All fields are optional.
 
-#### 6. Eliminar ítem
+#### 6. Delete item
 
 **DELETE** `/inventory/items/{id}`
 
 ---
 
-### QUERIES (solo leen, sin efectos)
+### QUERIES (read-only, no side effects)
 
-#### 7. Listar todos los ítems
+#### 7. List all items
 
 **GET** `/inventory/items`
 
-Query params opcionales:
+Optional query params:
 
-- `category` → filtra por categoría
-- `lowStock=true` → solo los que tienen stock bajo o en mínimo
-- `skip` / `take` → paginación
+- `category` → filters by category
+- `lowStock=true` → only items with low or minimum stock
+- `skip` / `take` → pagination
 
 ```
 GET /inventory/items
@@ -245,62 +245,62 @@ GET /inventory/items?lowStock=true
 GET /inventory/items?skip=0&take=10
 ```
 
-#### 8. Ver ítem específico
+#### 8. View a specific item
 
 **GET** `/inventory/items/{id}`
 
-#### 9. Ítems con stock bajo
+#### 9. Low stock items
 
 **GET** `/inventory/items/low-stock`
 
-Devuelve todos los ítems donde `quantity <= minStock`.
+Returns all items where `quantity <= minStock`.
 
-#### 10. Historial de movimientos de un ítem
+#### 10. Movement history for an item
 
 **GET** `/inventory/items/{id}/movements`
 
-Muestra el historial completo de entradas, salidas y ajustes de ese ítem.
+Shows the complete history of stock-ins, stock-outs, and adjustments for that item.
 
-#### 11. Log de eventos del sistema
+#### 11. System event log
 
 **GET** `/inventory/events/log`
 
 Query params:
 
-- `limit` → cantidad máxima de eventos (default 50)
+- `limit` → maximum number of events (default 50)
 
-Muestra todos los eventos que han pasado por el bus, en orden cronológico descendente. Verás `item.created`, `stock.updated`, `item.deleted`, etc. con su payload completo.
-
----
-
-## Flujo completo recomendado en Postman
-
-1. `POST /inventory/items` — crea un ítem con `quantity: 8` y `minStock: 5`
-2. `GET /inventory/items` — confirma que aparece con `isLowStock: false`
-3. `PUT /inventory/items/{id}/stock` con `type: "out", quantity: 4` — baja a 4 (bajo del mínimo)
-4. Revisa la consola — verás el `⚠️ STOCK ALERT`
-5. `GET /inventory/items/low-stock` — aparece en la lista de stock bajo
-6. `PUT /inventory/items/{id}/stock` con `type: "in", quantity: 20` — repones stock
-7. `GET /inventory/items/{id}/movements` — ves el historial de los 2 movimientos
-8. `GET /inventory/events/log` — ves todos los eventos: `item.created`, `stock.updated` x2
+Shows all events that have passed through the bus, in descending chronological order. You will see `item.created`, `stock.updated`, `item.deleted`, etc. along with their full payload.
 
 ---
 
-## Escenarios de error para probar
+## Recommended Full Flow in Postman
 
-| Escenario          | Request                                | Error esperado |
-| ------------------ | -------------------------------------- | -------------- |
-| SKU duplicado      | POST con el mismo sku                  | 409            |
-| Stock insuficiente | type: "out" con más quantity que stock | 409            |
-| Ítem no existe     | GET /inventory/items/id-falso          | 404            |
-| type inválido      | PUT stock con type: "entrada"          | 422            |
-| Campos faltantes   | POST sin sku o category                | 422            |
+1. `POST /inventory/items` — create an item with `quantity: 8` and `minStock: 5`
+2. `GET /inventory/items` — confirm it appears with `isLowStock: false`
+3. `PUT /inventory/items/{id}/stock` with `type: "out", quantity: 4` — drops to 4 (below minimum)
+4. Check the console — you will see the `⚠️ STOCK ALERT`
+5. `GET /inventory/items/low-stock` — it appears in the low stock list
+6. `PUT /inventory/items/{id}/stock` with `type: "in", quantity: 20` — restock
+7. `GET /inventory/items/{id}/movements` — see the history of the 2 movements
+8. `GET /inventory/events/log` — see all events: `item.created`, `stock.updated` x2
 
 ---
 
-## Colección Postman (importar)
+## Error Scenarios to Test
 
-Guarda como `n2-inventory.postman_collection.json`:
+| Scenario           | Request                                | Expected Error |
+| ------------------ | --------------------------------------- | -------------- |
+| Duplicate SKU       | POST with the same sku                 | 409            |
+| Insufficient stock  | type: "out" with more quantity than stock | 409         |
+| Item doesn't exist  | GET /inventory/items/id-falso          | 404            |
+| Invalid type        | PUT stock with type: "entrada"         | 422            |
+| Missing fields      | POST without sku or category           | 422            |
+
+---
+
+## Postman Collection (import)
+
+Save as `n2-inventory.postman_collection.json`:
 
 ```json
 {
@@ -449,24 +449,24 @@ Guarda como `n2-inventory.postman_collection.json`:
 
 ---
 
-## Despliegue en Render
+## Deployment on Render
 
-Este proyecto está desplegado como un **Web Service** en [Render](https://render.com).
+This project is deployed as a **Web Service** on [Render](https://render.com).
 
-### Pasos para desplegar
+### Deployment steps
 
-1. En el dashboard de Render, crea un nuevo **Web Service** y conecta el repositorio.
+1. In the Render dashboard, create a new **Web Service** and connect the repository.
 
-2. Configura el servicio:
+2. Configure the service:
 
-   | Campo | Valor |
+   | Field | Value |
    |-------|-------|
    | **Environment** | `Node` |
    | **Build Command** | `npm install` |
    | **Start Command** | `npm start` |
 
-3. No se requieren variables de entorno. La base de datos `inventory.db` se crea automáticamente al primer arranque en el filesystem del contenedor.
+3. No environment variables are required. The `inventory.db` database is created automatically on first startup in the container's filesystem.
 
-> El plan gratuito de Render usa un **filesystem efímero**: el log de eventos y el inventario se reinician con cada nuevo deploy. Para producción real se recomienda una base de datos externa.
+> Render's free plan uses an **ephemeral filesystem**: the event log and inventory reset with every new deploy. For real production use, an external database is recommended.
 
-4. Una vez desplegado, copia la URL pública (ej. `https://node-fastify-cqrs.onrender.com`) y pégala en el panel de ajustes de **API Explorer** para apuntar al entorno de producción.
+4. Once deployed, copy the public URL (e.g. `https://node-fastify-cqrs.onrender.com`) and paste it into the **API Explorer** settings panel to point to the production environment.
